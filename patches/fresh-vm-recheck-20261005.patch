@@ -1,0 +1,214 @@
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -67,10 +67,12 @@
+ - 将 Manager APK、Zygisk Next、LSPosed ZIP 和对应 `ksud` 纳入包内上传脚本；补充 Android Manager 安装预检及 `ksud` 安装步骤。
+ - 修正启动钩子使用的 `ksud` 路径，并让缺少程序或生命周期命令失败时留下明确错误；管理器 appid 检查按 `0xffff` 无效标记判断，成功时读取 Android 实际分配的 UID。
+ - 取消部署前 A/B 槽固定基线值要求，手册只描述实际预检条件；部署脚本仍核验包内构建产物，并检查 B 槽在 A 槽写入前后保持一致。
++- 全新 VM 复验发现 ARC 启动和 Manager UID 登记晚于桌面/SSH 恢复；重启后检查脚本现会等待这两个条件。LSPosed Manager 缺失时由包内脚本安装并核对版本、哈希。
++- 全新 VM 上 Zygisk Next 默认 `memory_type=0`、`enforce_denylist=0` 时仍报告 `inject_state=1`、LSPosed 两种 ABI 已加载且无模块错误；手册改为检查运行状态，不再强制覆盖默认值。
+ 
+ ## 不属于最终修复的实验
+ 
+-曾尝试 Zygisk Next `memory_type=0`；记录显示该设置导致 `Failed to inject init`，Manager 仍未打开。已恢复到原有 `memory_type=1`、`enforce_denylist=2` 并确认注入成功。该实验仅用于审计，不应作为安装步骤。
++旧日志曾在 Zygisk Next `memory_type=0` 时记录 `Failed to inject init`，当时无法确认设置值是否为原因。2026-10-05 全新 VM 复验在默认 `memory_type=0`、`enforce_denylist=0` 下确认 `inject_state=1`、LSPosed x86_64/x86 均已加载且 `modules_with_issue=0`；因此手册以运行状态为准，不要求改写默认值。
+ 
+ ## 项目边界
+ 
+--- a/USER-MANUAL.md
++++ b/USER-MANUAL.md
+@@ -148,6 +148,8 @@
+ python .\scripts\sudo-guest.py .\scripts\verify-post-reboot-manager.sh
+ ```
+ 
++此脚本会等待 Android 完全启动、`ksud` 生命周期钩子完成并且 ReSukiSU Manager UID 登记成功后再给出结果，最长等待约 6 分钟。
++
+ 查看输出应包含：
+ 
+ - `uname -r` 为 `6.12.54-01180-gb4e10020ba49-dirty`，版本为 `#26`，启动参数是 A 槽。
+@@ -166,7 +168,13 @@
+ 
+ 1. 在 ReSukiSU Manager 的“模块”页选择从本地安装；在“文件 → 下载”中选 `Zygisk-Next-1.5.0-843-5217106-release.zip`。
+ 2. 按提示重启 FydeOS。
+-3. 重启后确认 Zygisk Next 已启用，配置为 `memory_type=1`、`enforce_denylist=2`。
++3. 重启后运行状态检查，确认 Zygisk Next 注入成功：
++
++   ```powershell
++   python .\scripts\sudo-guest.py .\scripts\inspect-zygisknext-policy.sh
++   ```
++
++   输出应有 `inject_state:1`。本包在全新 VM 上以默认 `memory_type=0`、`enforce_denylist=0` 实测通过；若注入成功，无需手动修改这两个值。
+ 
+ ### 9. 安装 LSPosed 框架
+ 
+@@ -204,7 +212,7 @@
+ 
+ **Manager 仍显示“未安装”**：确认 FydeOS 中已安装 ReSukiSU Manager APK；确认部署了本包内核；确认 `/etc/init/ksu-userspace.conf` 已安装并且 ARC 已完全启动。重新运行 `verify-post-reboot-manager.sh` 并检查 `/var/log/ksu-userspace.log`。如果 Manager 是在启动钩子运行后才安装，重启一次让 `ksud` 重新扫描。
+ 
+-**点 LSPosed 模块没有打开 Manager**：等 Android 启动完成，再运行 `verify-lsposed-manager-after-reboot.sh`。确认 Manager 安装脚本返回成功、Zygisk Next `inject_state=1`、`memory_type=1`。
++**点 LSPosed 模块没有打开 Manager**：等 Android 完全启动，确认 `install-lsposed-manager.sh --status` 显示 `status=installed-and-matches-bundled-manager.apk`，再运行 `verify-lsposed-manager-after-reboot.sh`。脚本会检查 `inject_state=1`、LSPosed 的 x86_64/x86 加载状态，并尝试打开 Manager。
+ 
+ **LSPosed Manager 提示仓库加载失败**：这表示在线模块目录暂时无法读取，不代表框架或已安装模块失效。已安装模块仍按各自启用状态运行；在线浏览、下载和更新可能不可用，可以从本地 APK 安装模块。
+ 
+--- a/audit/manual-walkthrough-20261005.md
++++ b/audit/manual-walkthrough-20261005.md
+@@ -23,6 +23,16 @@
+ - 修正 appid 检查：`0xffff` 是无效标记，真实 UID 由 Android 分配。手册、README、CHANGES 中删去了旧 A/B 原厂 MD5 的操作要求及过期下载说明。
+ - 复现差异的补丁位于 `patches/manual-fresh-vm-baseline.patch` 和 `patches/fresh-vm-walkthrough-20261005.patch`。
+ 
+-## 复验范围说明
++## 第一轮复验范围说明
+ 
+-这次先按修订前的手册执行，实机复验后才发现并修正上述缺项。因此最终修改后的完整手册/脚本组合**尚未**在 VM 上从零再跑一遍。为避免打断用户确认正常的现有状态，没有再次部署最后调整的启动钩子；用户确认的 Manager/LSPosed 正常状态单独记录为现场结果。A.4 中安装 APK 的实际操作由远程 Android 包管理器完成，未通过 VM 图形界面逐次点击验证。
++第一轮先按修订前手册执行，实机复验后发现并修正缺项；该轮未从零重跑最终版本。A.4 的 Manager 安装曾由远程 Android 包管理器完成，没有逐次通过 VM 图形界面验证。之后按最终手册对全新 VM 进行了第二轮复验，见下节。
++
++## 第二轮全新 VM 复验（2026-10-05）
++
++- 从全新 VM 开始：上传包内 APK、两个模块 ZIP 和 `ksud`；按手册在 FydeOS 图形界面安装并启动 ReSukiSU Manager。预检通过后上传内核产物。
++- 按手册先安装 `ksud`，脚本创建首次安装所需的 Android `/data/adb`，再将匹配版本安装到 `/data/adb/ksud`；哈希与版本检查通过。
++- 部署活动 A 槽内核和 411 个模块，B 槽保持不变；重启后进入内核 `#26`，网络与 `e1000` 正常。
++- 第一次重启后检查发生在 ARC 生命周期钩子完成前，appid 暂为 `0xffff`。日志随后记录 Android `sys.boot_completed=1`、`ksud events done` 和 Manager 登记；再次检查 appid 为 Android 分配的 `10049`。据此将重启复验脚本改为等待 Android、钩子和 Manager 登记完成。
++- Zygisk Next 状态为 `inject_state=1`、`modules_with_issue=0`，LSPosed 已加载 x86_64/x86；当时实际默认值是 `memory_type=0`、`enforce_denylist=0`。因此手册检查注入/模块运行状态，不强制修改默认策略。
++- LSPosed Manager 最初未安装；`--status` 检出缺失后用包内脚本安装，版本 `7639`、UID `10051`，APK 哈希与模块内 APK 一致。最终复验打开 `org.lsposed.manager/.ui.activity.ComposeActivity` 成功，用户确认 LSPosed 正常。
++- 为覆盖启动竞态更新的两个复验脚本均通过本地 `bash -n` 语法检查。脚本更新后对 VM 的远程复跑遇到 SSH 端口开放但服务器不返回 SSH banner；没有继续重试。更新前的实际 VM 检查已确认 ARC 完成启动、Manager appid 为 `10049`、Zygisk Next 注入及 LSPosed 双 ABI 加载正常。
+--- a/scripts/verify-post-reboot-manager.sh
++++ b/scripts/verify-post-reboot-manager.sh
+@@ -6,18 +6,42 @@
+ uname -a
+ cat /proc/cmdline | tr ' ' '\n' | grep '^BOOT_IMAGE=' || true
+ md5sum /tmp/grub_mnt/syslinux/vmlinuz.A /tmp/grub_mnt/syslinux/vmlinuz.B 2>&1 || true
+-echo '=== ReSukiSU API and manager appid ==='
+-if [ -f /home/chronos/user/appid-check-resukisu-r5.py ]; then
+-  python3 /home/chronos/user/appid-check-resukisu-r5.py 2>&1
+-else
+-  echo 'appid helper not staged'
+-fi
++echo '=== wait for Android and the ReSukiSU startup hook ==='
++IPID=''
++ARC_READY=''
++HOOK_DONE=0
++for attempt in $(seq 1 60); do
++  IPID=$(pgrep -f '^/system/bin/init' | head -1 || true)
++  if [ -n "$IPID" ]; then
++    ARC_READY=$(nsenter -t "$IPID" -m -p -U --root -- /system/bin/getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
++    HOOK_DONE=$(grep -c 'ksud events done' /var/log/ksu-userspace.log 2>/dev/null || true)
++    if [ "$ARC_READY" = 1 ] && [ "$HOOK_DONE" -gt 0 ]; then break; fi
++  fi
++  echo "waiting for Android boot and ksud lifecycle ($attempt/60)"
++  sleep 5
++done
++[ -n "$IPID" ] || { echo 'ERROR: Android init was not found'; exit 3; }
++[ "$ARC_READY" = 1 ] || { echo "ERROR: Android boot did not complete (sys.boot_completed=$ARC_READY)"; exit 4; }
++[ "$HOOK_DONE" -gt 0 ] || { echo 'ERROR: ksud startup hook did not finish'; exit 5; }
++echo "android_init_pid=$IPID android_sys.boot_completed=$ARC_READY ksud_hook=done"
++echo '=== wait for ReSukiSU Manager appid registration ==='
++APPID_HELPER=/home/chronos/user/appid-check-resukisu-r5.py
++[ -f "$APPID_HELPER" ] || { echo 'ERROR: appid helper not staged'; exit 6; }
++APPID_OK=0
++APPID_OUTPUT=''
++for attempt in $(seq 1 30); do
++  if APPID_OUTPUT=$(python3 "$APPID_HELPER" 2>&1); then APPID_OK=1; break; fi
++  echo "waiting for Manager registration ($attempt/30)"
++  sleep 2
++done
++printf '%s\n' "$APPID_OUTPUT"
++[ "$APPID_OK" = 1 ] || { echo 'ERROR: ReSukiSU Manager appid is still unresolved'; exit 7; }
+ if [ -f /home/chronos/user/query_ksu_manager_list.py ]; then
+   echo '=== ReSukiSU manager registry ==='
+   python3 /home/chronos/user/query_ksu_manager_list.py 2>&1 || true
+ fi
+-echo '=== manager scan and ioctl signals ==='
+-dmesg -T 2>/dev/null | grep -aiE 'post-fs-data triggered|on_post_fs_data|Searching for manager|manager pkg:|Crowning manager|Manager search finished|ksu_manager_appid|ksu ioctl: permission denied|blocked syscall 169' | tail -100 || true
++echo '=== manager scan signals ==='
++dmesg -T 2>/dev/null | grep -aiE 'post-fs-data triggered|on_post_fs_data|Searching for manager|manager pkg:|Crowning manager|Manager search finished|ksu_manager_appid|blocked syscall 169' | tail -60 || true
+ BLOCKED=$(dmesg 2>/dev/null | grep -c 'blocked syscall 169' || true)
+ DENIED=$(dmesg 2>/dev/null | grep -c 'ksu ioctl: permission denied' || true)
+ echo "blocked_syscall_169=$BLOCKED"
+@@ -27,15 +51,9 @@
+ lsmod 2>/dev/null | grep -E '^(e1000|vmw)' || true
+ ip -brief address show eth0 2>/dev/null || true
+ echo '=== ARC daemon and installed packages ==='
+-IPID=$(pgrep -f '^/system/bin/init' | head -1 || true)
+-echo "android_init_pid=${IPID:-none}"
+-if [ -n "$IPID" ]; then
+- ARC_READY=$(nsenter -t "$IPID" -m -p -U --root -- /system/bin/getprop sys.boot_completed | tr -d '\r')
+- echo "android_sys.boot_completed=$ARC_READY"
+- test "$ARC_READY" = 1
+- nsenter -t "$IPID" -m -p -U --root -- /system/bin/sh -c 'test -x /data/adb/ksud && /data/adb/ksud --version && grep -iE "resukisu|kernelsu" /data/system/packages.list'
+- echo '--- ARC logcat events ---'
+- nsenter -t "$IPID" -m -p -U --root -- /system/bin/logcat -d -t 2000 2>/dev/null | grep -aiE 'UAPI version mismatch|could not retrieve kernelsu driver fd|PostFsData|BootCompleted|on_post_fs_data|on_boot_completed|SUSFS finished' | tail -80 || true
+-fi
++echo "android_init_pid=$IPID android_sys.boot_completed=$ARC_READY"
++nsenter -t "$IPID" -m -p -U --root -- /system/bin/sh -c 'test -x /data/adb/ksud && /data/adb/ksud --version && grep -iE "resukisu|kernelsu" /data/system/packages.list'
++echo '--- ARC logcat events ---'
++nsenter -t "$IPID" -m -p -U --root -- /system/bin/logcat -d -t 2000 2>/dev/null | grep -aiE 'UAPI version mismatch|could not retrieve kernelsu driver fd|PostFsData|BootCompleted|on_post_fs_data|on_boot_completed|SUSFS finished' | tail -50 || true
+ echo '=== KSU lifecycle hook ==='
+ tail -n 14 /var/log/ksu-userspace.log 2>/dev/null || true
+--- a/scripts/verify-lsposed-manager-after-reboot.sh
++++ b/scripts/verify-lsposed-manager-after-reboot.sh
+@@ -1,20 +1,41 @@
+ #!/bin/bash
+-set -u
++set -Eeuo pipefail
+ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ export PATH
+ IPID=""
+-for proc in /proc/[0-9]*; do
+-  pid=${proc##*/}
+-  [ -x "$proc/root/system/bin/cmd" ] || continue
+-  [ -d "$proc/root/data/adb" ] || continue
+-  [ "$(cat "$proc/comm" 2>/dev/null || true)" = init ] || continue
+-  args=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
+-  if [ "${args#*/system/bin/init second_stage}" != "$args" ]; then IPID=$pid; break; fi
++BOOT_READY=""
++for attempt in $(seq 1 60); do
++  IPID=""
++  for proc in /proc/[0-9]*; do
++    pid=${proc##*/}
++    [ -x "$proc/root/system/bin/cmd" ] || continue
++    [ -d "$proc/root/data/adb" ] || continue
++    [ "$(cat "$proc/comm" 2>/dev/null || true)" = init ] || continue
++    args=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
++    if [ "${args#*/system/bin/init second_stage}" != "$args" ]; then IPID=$pid; break; fi
++  done
++  if [ -n "$IPID" ]; then
++    BOOT_READY=$(nsenter -t "$IPID" -m -p -U --root -- /system/bin/getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
++    [ "$BOOT_READY" = 1 ] && break
++  fi
++  echo "waiting for Android boot ($attempt/60)"
++  sleep 5
+ done
+ [ -n "$IPID" ] || { echo 'ERROR: ARC init not found'; exit 2; }
++[ "$BOOT_READY" = 1 ] || { echo "ERROR: Android boot did not complete (sys.boot_completed=$BOOT_READY)"; exit 3; }
+ arc() { nsenter -t "$IPID" -m -p -U -n --root -- /system/bin/sh -c "$1"; }
+ echo "=== Manager verification $(date -Is) init_pid=$IPID ==="
+-arc 'echo boot_completed=$(getprop sys.boot_completed); echo memory_type=$(cat /data/adb/zygisksu/memory_type); echo ZygiskNext; /data/adb/modules/zygisksu/bin/zygiskd64 status 2>&1 | head -25'
++echo '=== LSPosed Manager package ==='
++PACKAGE_LINE=$(arc '/system/bin/cmd package list packages -U | grep "^package:org\.lsposed\.manager "' || true)
++echo "$PACKAGE_LINE"
++[ -n "$PACKAGE_LINE" ] || { echo 'ERROR: LSPosed Manager package is not installed'; exit 4; }
++echo '=== Zygisk Next status ==='
++ZN_STATUS=$(arc '/data/adb/modules/zygisksu/bin/zygiskd64 status 2>&1')
++printf '%s\n' "$ZN_STATUS" | head -30
++printf '%s\n' "$ZN_STATUS" | grep -q '^inject_state:1$' || { echo 'ERROR: Zygisk Next injection is not active'; exit 5; }
++printf '%s\n' "$ZN_STATUS" | grep -q '^modules_with_issue:0$' || { echo 'ERROR: Zygisk Next reports module issues'; exit 6; }
++printf '%s\n' "$ZN_STATUS" | grep -q '^modules64:1,zygisk_lsposed$' || { echo 'ERROR: LSPosed is not loaded for x86_64'; exit 7; }
++printf '%s\n' "$ZN_STATUS" | grep -q '^modules32:1,zygisk_lsposed$' || { echo 'ERROR: LSPosed is not loaded for x86'; exit 8; }
+ echo '=== invoke bundled LSPosed action broadcast ==='
+ arc '/system/bin/am broadcast -a android.telephony.action.SECRET_CODE -d android_secret_code://5776733 android 2>&1'
+ sleep 5
+@@ -23,4 +44,14 @@
+ echo '=== recent LSPosed crash / launch log ==='
+ arc '/system/bin/logcat -d -t 1800 2>/dev/null | grep -E -i "org\.lsposed\.manager|zygisk_lsposed|Fatal signal|SIGSEGV|Showing crash dialog|Start proc .*lsposed" | tail -55 || true'
+ echo '=== final installed package identity ==='
+-arc '/system/bin/cmd package list packages -U | grep "^package:org\.lsposed\.manager " || true'
++arc '/system/bin/cmd package list packages -U | grep "^package:org\.lsposed\.manager "'
++ACTIVITY=''
++for attempt in $(seq 1 15); do
++  ACTIVITY=$(arc '/system/bin/dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity|ResumedActivity" | grep -m1 "org\.lsposed\.manager/.ui.activity.ComposeActivity"' || true)
++  [ -n "$ACTIVITY" ] && break
++  echo "waiting for LSPosed Manager activity ($attempt/15)"
++  sleep 2
++done
++echo "$ACTIVITY"
++[ -n "$ACTIVITY" ] || { echo 'ERROR: LSPosed Manager activity did not open'; exit 9; }
++echo 'LSPosed Manager opened; Zygisk Next injection and both LSPosed ABIs verified.'

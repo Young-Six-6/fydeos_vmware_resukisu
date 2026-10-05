@@ -1,0 +1,29 @@
+--- a/USER-MANUAL.md
++++ b/USER-MANUAL.md
+@@ -78,7 +78,7 @@
+ 在 Windows PowerShell 中切到资料包根目录，按提示设置 VM 地址和 `chronos` 密码，再上传资料包附带的安装文件：
+ 
+ ```powershell
+-$pkg = 'C:\Path\To\ReSukiSU-SUSFS-VMware-r5-20261004'
++$pkg = Read-Host '粘贴资料包文件夹完整路径'
+ Set-Location -LiteralPath $pkg
+ $env:GL_HOST = Read-Host '输入 FydeOS VM IP'
+ $env:GL_USER = 'chronos'
+@@ -206,5 +206,7 @@
+ 
+ **点 LSPosed 模块没有打开 Manager**：等 Android 启动完成，再运行 `verify-lsposed-manager-after-reboot.sh`。确认 Manager 安装脚本返回成功、Zygisk Next `inject_state=1`、`memory_type=1`。
+ 
++**LSPosed Manager 提示仓库加载失败**：这表示在线模块目录暂时无法读取，不代表框架或已安装模块失效。已安装模块仍按各自启用状态运行；在线浏览、下载和更新可能不可用，可以从本地 APK 安装模块。
++
+ **预检拒绝继续**：不是脚本对应的初始镜像，或者不是部署前状态。
+ 
+--- a/scripts/install-ksud-arc.sh
++++ b/scripts/install-ksud-arc.sh
+@@ -17,6 +17,7 @@
+ "${ARC[@]}" /system/bin/sh -c "echo '$EXPECTED_SHA256  $APK_DOWNLOAD' | sha256sum -c -"
+ 
+ echo '=== install ksud into Android data ==='
++"${ARC[@]}" /system/bin/sh -c "mkdir -p /data/adb"
+ if "${ARC[@]}" /system/bin/sh -c "test -e '$TARGET'"; then
+     EXISTING_SHA256=$("${ARC[@]}" /system/bin/sh -c "sha256sum '$TARGET' | cut -d ' ' -f 1")
+     test "$EXISTING_SHA256" = "$EXPECTED_SHA256" || {

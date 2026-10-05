@@ -1,0 +1,65 @@
+diff --git a/kernel/policy/app_profile.c b/kernel/policy/app_profile.c
+index 540b721a..255449a8 100644
+--- a/kernel/policy/app_profile.c
++++ b/kernel/policy/app_profile.c
+@@ -35,12 +35,6 @@
+ #include "hook/tp_marker.h"
+ #endif
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
+-static struct group_info root_groups = { .usage = REFCOUNT_INIT(2) };
+-#else
+-static struct group_info root_groups = { .usage = ATOMIC_INIT(2) };
+-#endif
+-
+ static void setup_groups(struct root_profile *profile, struct cred *cred)
+ {
+     if (profile->groups_count > KSU_MAX_GROUPS) {
+@@ -48,14 +42,6 @@ static void setup_groups(struct root_profile *profile, struct cred *cred)
+         return;
+     }
+ 
+-    if (profile->groups_count == 1 && profile->groups[0] == 0) {
+-        // setgroup to root and return early.
+-        if (cred->group_info)
+-            put_group_info(cred->group_info);
+-        cred->group_info = get_group_info(&root_groups);
+-        return;
+-    }
+-
+     u32 ngroups = profile->groups_count;
+     struct group_info *group_info = groups_alloc(ngroups);
+     if (!group_info) {
+@@ -183,15 +169,24 @@ int escape_with_root_profile(void)
+ 
+     profile = ksu_get_root_profile(ksu_get_uid_t(cred->uid));
+ 
+-    ksu_get_uid_t(cred->uid) = profile->uid;
+-    ksu_get_uid_t(cred->suid) = profile->uid;
+-    ksu_get_uid_t(cred->euid) = profile->uid;
+-    ksu_get_uid_t(cred->fsuid) = profile->uid;
++    /* Profiles store Android-visible IDs; credentials store kernel IDs. */
++    kuid_t mapped_uid = make_kuid(current_user_ns(), profile->uid);
++    kgid_t mapped_gid = make_kgid(current_user_ns(), profile->gid);
++    if (!uid_valid(mapped_uid) || !gid_valid(mapped_gid)) {
++        pr_warn("root profile uid/gid unmapped in current user namespace\n");
++        ret = -EINVAL;
++        goto out_abort_creds;
++    }
++
++    cred->uid = mapped_uid;
++    cred->suid = mapped_uid;
++    cred->euid = mapped_uid;
++    cred->fsuid = mapped_uid;
+ 
+-    ksu_get_uid_t(cred->gid) = profile->gid;
+-    ksu_get_uid_t(cred->fsgid) = profile->gid;
+-    ksu_get_uid_t(cred->sgid) = profile->gid;
+-    ksu_get_uid_t(cred->egid) = profile->gid;
++    cred->gid = mapped_gid;
++    cred->fsgid = mapped_gid;
++    cred->sgid = mapped_gid;
++    cred->egid = mapped_gid;
+     cred->securebits = 0;
+ 
+     BUILD_BUG_ON(sizeof(profile->capabilities.effective) != sizeof(kernel_cap_t));

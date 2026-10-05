@@ -1,0 +1,119 @@
+[
+  {
+    "repo": "openFyde/project-openfyde-patches",
+    "commit": "66ac3c9011bfc19407e9e6ada6bf955cdc03568c",
+    "path": "sys-kernel/chromeos-kernel-6_1/files/040-add-ashmem.patch",
+    "file": "6_1-040-add-ashmem.patch",
+    "sha256": "dfaf52c3e603730e85666f2d5693e55e9bbc471e1cadd2a9f87e65047d1427bf",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-openfyde-patches/blob/66ac3c9011bfc19407e9e6ada6bf955cdc03568c/sys-kernel/chromeos-kernel-6_1/files/040-add-ashmem.patch"
+  },
+  {
+    "repo": "openFyde/project-openfyde-patches",
+    "commit": "640d16dafd25d70b0990549ca868063b70dc1eb9",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/063-altcall.patch",
+    "file": "6_6-063-altcall.patch",
+    "sha256": "2d3ec32bddf471ffb7a9e39a11d44e60fddcd9821a1881164de433aacb21c97e",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-openfyde-patches/blob/640d16dafd25d70b0990549ca868063b70dc1eb9/sys-kernel/chromeos-kernel-6_6/files/063-altcall.patch"
+  },
+  {
+    "repo": "openFyde/project-openfyde-patches",
+    "commit": "640d16dafd25d70b0990549ca868063b70dc1eb9",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/065-add-esdfs.patch",
+    "file": "6_6-065-add-esdfs.patch",
+    "sha256": "c465a3ec490810883fb7b11c0336457ae09afd5d84e64128a8ea8b92f12b2e9b",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-openfyde-patches/blob/640d16dafd25d70b0990549ca868063b70dc1eb9/sys-kernel/chromeos-kernel-6_6/files/065-add-esdfs.patch"
+  },
+  {
+    "repo": "openFyde/project-openfyde-patches",
+    "commit": "640d16dafd25d70b0990549ca868063b70dc1eb9",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/011-for-old-intel-graphic.patch",
+    "file": "6_6-011-for-old-intel-graphic.patch",
+    "sha256": "e37ef2e79ae93bbb739f6c917ed24427412aec4a02d5c48743a71707129d5a8e",
+    "historical_match": null,
+    "url": "https://github.com/openFyde/project-openfyde-patches/blob/640d16dafd25d70b0990549ca868063b70dc1eb9/sys-kernel/chromeos-kernel-6_6/files/011-for-old-intel-graphic.patch"
+  },
+  {
+    "repo": "openFyde/project-openfyde-patches",
+    "commit": "640d16dafd25d70b0990549ca868063b70dc1eb9",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/029-fix-iwlwifi-firmware-loader.patch",
+    "file": "6_6-029-fix-iwlwifi-firmware-loader.patch",
+    "sha256": "aeec763fb984e7c80615fc220396f0d81467a58b56bb6ccc431ac16ed2c20433",
+    "historical_match": null,
+    "url": "https://github.com/openFyde/project-openfyde-patches/blob/640d16dafd25d70b0990549ca868063b70dc1eb9/sys-kernel/chromeos-kernel-6_6/files/029-fix-iwlwifi-firmware-loader.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/0034-set-overlayfs-mounts-enable.patch",
+    "file": "6_6-0034-set-overlayfs-mounts-enable.patch",
+    "sha256": "a0304b4aac4baad9226e45f95a299d113da457b3a26cda093dbe632f42e8aa85",
+    "historical_match": null,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/0034-set-overlayfs-mounts-enable.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/008-overlayfs.patch",
+    "file": "6_6-008-overlayfs.patch",
+    "sha256": "f34b51001be11ec5e91e69bd82f57117035f279645f81cc44bc472e4ba17502f",
+    "historical_match": null,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/008-overlayfs.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/027-set-split-lock-detct-off.patch",
+    "file": "6_6-027-set-split-lock-detct-off.patch",
+    "sha256": "02912d466f33db8bbccdade83524b8182024968829320de91494231233843a74",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/027-set-split-lock-detct-off.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/064-fix-initramfs-init-failed.patch",
+    "file": "6_6-064-fix-initramfs-init-failed.patch",
+    "sha256": "5bc01c113759dc022eba7f4c0f6006c5a4a70b0f9c102072e8707f61594465d5",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/064-fix-initramfs-init-failed.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/066-fix-vmware-usb-mouse.patch",
+    "file": "6_6-066-fix-vmware-usb-mouse.patch",
+    "sha256": "1ec117f3cec60be4f21ba97689d48ddd82fa7cb9b3c25a13a8357d245c34fdc3",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/066-fix-vmware-usb-mouse.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/14-fix-vmware-mouse.patch",
+    "file": "6_6-14-fix-vmware-mouse.patch",
+    "sha256": "63b7380cb596a1d663bc98064c5c9deda36f1f3313cbcc99ea43871a8322b5b0",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/14-fix-vmware-mouse.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-6_6/files/vmwgfx_for_chromiumos.patch",
+    "file": "6_6-vmwgfx_for_chromiumos.patch",
+    "sha256": "e8aeb372cb51c8659601c8218fa34ffe5d98ba7deb3c68746afa27a60e8c3b6c",
+    "historical_match": true,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-6_6/files/vmwgfx_for_chromiumos.patch"
+  },
+  {
+    "repo": "openFyde/project-vmware",
+    "commit": "506bd73224817d0a5f3fb18d71a04038a0cb771f",
+    "path": "sys-kernel/chromeos-kernel-5_15/files/vmwgfx_for_chromiumos.patch",
+    "file": "5_15-vmwgfx_for_chromiumos.patch",
+    "sha256": "93f80305bfd6087730e02916526dc626d18aec30612252dd6418965e6f0ea49b",
+    "historical_match": null,
+    "url": "https://github.com/openFyde/project-vmware/blob/506bd73224817d0a5f3fb18d71a04038a0cb771f/sys-kernel/chromeos-kernel-5_15/files/vmwgfx_for_chromiumos.patch"
+  }
+]

@@ -1,0 +1,127 @@
+--- a/USER-MANUAL.md
++++ b/USER-MANUAL.md
+@@ -4,13 +4,13 @@
+ 
+ ## 确认适用范围
+ 
+-本包用于 **FydeOS VMware x86_64**。首次部署须满足以下系统基线：
++本包用于 **FydeOS VMware x86_64**（设备代号 amd64-vmware-com）。首次部署须满足以下条件：
+ 
+-- FydeOS VMware `v23.0 Preview2`（设备代号 `amd64-vmware-com`）。
+-- 当前启动槽是 A，内核 release 为 `6.12.54-01180-gb4e10020ba49-dirty`。
+-- 初始 A 槽 MD5 为 `5bce6cf9677be05f4f2617a7106d73bf`；B 槽 MD5 为 `09cf05354d1ca61b3b8c217d2d3e7849`。
++- FydeOS VMware v23.0。
++- 当前启动槽是 A，内核 release 为 6.12.54-01180-gb4e10020ba49-dirty。
++- 存在对应的 /lib/modules 内核模块目录。
+ 
+-部署脚本发现条件不符会停止；只当你确认目标兼容且理解修改后果时才调整检查条件。
++部署脚本会核对板型、架构、内核版本、当前启动槽、A/B 槽文件和模块目录。
+ 
+ > 已安装本资料包内时，跳过 B 节的首次部署，按 [快速开始](QUICK-START.md) 检查状态。
+ 
+@@ -104,7 +104,7 @@
+ python .\scripts\sudo-guest.py .\scripts\preflight-vmware-r5.sh
+ ```
+ 
+-只有最后出现 `BASELINE_OK` 才继续。脚本会只读检查内核版本、当前启动槽、A/B 哈希和模块目录。
++只有最后出现 `BASELINE_OK` 才继续。脚本会只读检查 VMware 板型、架构、内核版本、当前启动槽、A/B 槽文件和模块目录。
+ 
+ ### 6. 上传并安装内核和 411 个模块
+ 
+@@ -122,7 +122,7 @@
+ python .\scripts\sudo-guest.py .\scripts\verify-pre-reboot.sh
+ ```
+ 
+-只有三个命令都成功、最后看到 `ready to reboot` 才重启。部署会安装 411 个模块、替换活动 A 槽，并保留 B 槽；`ksu-userspace-hook.sh` 会让 FydeOS 在 Android 子系统启动完成后调用 ReSukiSU 的 `ksud` 生命周期任务。
++只有三个命令都成功、最后看到 `ready to reboot` 才重启。部署会安装 411 个模块、替换活动 A 槽，并确认 B 槽保持原样；`ksu-userspace-hook.sh` 会让 FydeOS 在 Android 子系统启动完成后调用 ReSukiSU 的 `ksud` 生命周期任务。
+ 
+ ### 7. 重启并检查 ReSukiSU
+ 
+--- a/scripts/preflight-vmware-r5.sh
++++ b/scripts/preflight-vmware-r5.sh
+@@ -5,8 +5,6 @@
+ 
+ KREL='6.12.54-01180-gb4e10020ba49-dirty'
+ ESP='/tmp/grub_mnt'
+-EXPECTED_OLD_A_MD5='5bce6cf9677be05f4f2617a7106d73bf'
+-EXPECTED_B_MD5='09cf05354d1ca61b3b8c217d2d3e7849'
+ MOUNTED_HERE=0
+ 
+ cleanup() {
+@@ -18,7 +16,9 @@
+ 
+ echo '=== VMware r5 first-deployment preflight (read-only) ==='
+ printf 'kernel_release='; uname -r
++test "$(uname -m)" = x86_64
+ test "$(uname -r)" = "$KREL"
++grep -q '^CHROMEOS_RELEASE_BOARD=amd64-vmware-com$' /etc/lsb-release
+ grep -qF 'BOOT_IMAGE=/syslinux/vmlinuz.A' /proc/cmdline
+ 
+ echo '=== inspect boot slots ==='
+@@ -28,15 +28,11 @@
+   MOUNTED_HERE=1
+ fi
+ test "$(findmnt -n -o SOURCE "$ESP")" = '/dev/nvme0n1p12'
+-A_MD5=$(md5sum "$ESP/syslinux/vmlinuz.A" | awk '{print $1}')
+-B_MD5=$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')
+-printf 'slot_A_md5=%s\nexpected_A_md5=%s\n' "$A_MD5" "$EXPECTED_OLD_A_MD5"
+-printf 'slot_B_md5=%s\nexpected_B_md5=%s\n' "$B_MD5" "$EXPECTED_B_MD5"
+-test "$A_MD5" = "$EXPECTED_OLD_A_MD5"
+-test "$B_MD5" = "$EXPECTED_B_MD5"
++test -s "$ESP/syslinux/vmlinuz.A"
++test -s "$ESP/syslinux/vmlinuz.B"
+ 
+ echo '=== inspect existing modules ==='
+ test -s "/lib/modules/$KREL/modules.dep"
+ printf 'modules_dep=%s\n' "/lib/modules/$KREL/modules.dep"
+-echo 'BASELINE_OK: this guest matches the r5 deployment script baseline.'
++echo 'BASELINE_OK: VMware board, kernel release, active A slot and modules match the r5 target.'
+ echo 'No kernel, modules, or system files were changed.'--- a/scripts/deploy-vmware-resukisu.sh
++++ b/scripts/deploy-vmware-resukisu.sh
+@@ -11,11 +11,11 @@
+ EXPECTED_KERNEL_SHA256='7883bfba515ca832773953bbce39d9bbf7e0ed25f550aef09af8e90c72d3db63'
+ EXPECTED_MODULES_MD5='4ed792c264e35532ac900281de906b36'
+ EXPECTED_MODULES_SHA256='60fa5b3796c67ad98af70a13287c172e65265185818efc6fadf276123452ca06'
+-EXPECTED_OLD_A_MD5='5bce6cf9677be05f4f2617a7106d73bf'
+-EXPECTED_B_MD5='09cf05354d1ca61b3b8c217d2d3e7849'
+ 
+ echo '=== preflight ==='
++test "$(uname -m)" = x86_64
+ test "$(uname -r)" = "$KREL"
++grep -q '^CHROMEOS_RELEASE_BOARD=amd64-vmware-com$' /etc/lsb-release
+ grep -qF 'BOOT_IMAGE=/syslinux/vmlinuz.A' /proc/cmdline
+ test -s "$KERNEL" && test -s "$MODULES"
+ echo "$EXPECTED_KERNEL_MD5  $KERNEL" | md5sum -c -
+@@ -33,8 +33,9 @@
+     mount -o remount,rw "$ESP"
+ fi
+ test "$(findmnt -n -o SOURCE "$ESP")" = '/dev/nvme0n1p12'
+-test "$(md5sum "$TARGET" | awk '{print $1}')" = "$EXPECTED_OLD_A_MD5"
+-test "$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')" = "$EXPECTED_B_MD5"
++test -s "$TARGET"
++test -s "$ESP/syslinux/vmlinuz.B"
++B_MD5_BEFORE=$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')
+ 
+ echo '=== module archive checks ==='
+ MODULE_COUNT=$(tar -tzf "$MODULES" | grep -Ec "^lib/modules/$KREL/.+\.ko$")
+@@ -62,7 +63,8 @@
+ test "$(stat -c '%s' "$TARGET")" -eq "$KERNEL_SIZE"
+ echo "$EXPECTED_KERNEL_MD5  $TARGET" | md5sum -c -
+ echo "$EXPECTED_KERNEL_SHA256  $TARGET" | sha256sum -c -
+-test "$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')" = "$EXPECTED_B_MD5"
++B_MD5_AFTER=$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')
++test "$B_MD5_AFTER" = "$B_MD5_BEFORE"
+ sync
+ 
+ echo '=== deployed image and module summary ==='
+--- a/scripts/verify-pre-reboot.sh
++++ b/scripts/verify-pre-reboot.sh
+@@ -7,7 +7,7 @@
+ grep -qF 'BOOT_IMAGE=/syslinux/vmlinuz.A' /proc/cmdline
+ stat -c '%n %s bytes' "$ESP/syslinux/vmlinuz.A" "$ESP/syslinux/vmlinuz.B"
+ test "$(md5sum "$ESP/syslinux/vmlinuz.A" | awk '{print $1}')" = 'aa7743ea05e28401bb1e23074d48473e'
+-test "$(md5sum "$ESP/syslinux/vmlinuz.B" | awk '{print $1}')" = '09cf05354d1ca61b3b8c217d2d3e7849'
++test -s "$ESP/syslinux/vmlinuz.B"
+ echo 'A SHA256:'
+ sha256sum "$ESP/syslinux/vmlinuz.A"
+ echo '=== modules ==='

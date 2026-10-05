@@ -1,0 +1,12 @@
+diff --git a/kernel/manager/manager.c b/kernel/manager/manager.c
+--- a/kernel/manager/manager.c
++++ b/kernel/manager/manager.c
+@@ -78,7 +78,7 @@
+ 
+     spin_unlock(&ksu_manager_list_write_lock);
+ 
+-    if (ksu_last_manager_appid == KSU_INVALID_APPID)
++    if (ksu_last_manager_appid == (u16)KSU_INVALID_APPID)
+         ksu_last_manager_appid = appid;
+     return;
+ }
