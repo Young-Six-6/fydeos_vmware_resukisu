@@ -2,7 +2,9 @@
 
 本资料包只针对 FydeOS VMware x86_64；不适用于 Iris/APU PC 。它整理了固定源码、补丁、构建脚本、已构建内核与模块、部署/验证脚本、LSPosed Manager 修复脚本。
 
-Release提供一个导出的ova格式虚拟机，如需密码一律wang666667,如果出现zygisk next失败，lsp加载失败等可以尝试重启并重新安装zygisk模块
+Release提供一个导出的ova格式虚拟机，如需密码一律wang666667
+
+如果出现zygisk next失败，lsp加载失败等可以尝试重启并重新安装zygisk模块，通常情况下，重新安装zygisknext并执行软重启即可
 
 ## 从这里开始
 
