@@ -4,7 +4,7 @@
 
 ## 确认适用范围
 
-本包用于 **FydeOS VMware x86_64**（设备代号 amd64-vmware-com）。首次部署须满足以下条件：
+本包用于 **FydeOS VMware x86_64**。首次部署须满足以下条件：
 
 - FydeOS VMware v23.0。
 - 当前启动槽是 A，内核 release 为 6.12.54-01180-gb4e10020ba49-dirty。
@@ -25,7 +25,7 @@
 
 ### 1. 安装并首次启动 FydeOS
 
-按 FydeOS 官方 [VMware 安装说明](https://fydeos.io/help/knowledge-base/installation-guides/fydeos-for-vmware/fydeos-for-vmware/) 安装 FydeOS v23.0 VMware x86_64 镜像（设备代号 `amd64-vmware-com`），完成首次启动和用户设置。
+按 FydeOS 官方 [VMware 安装说明](https://fydeos.io/help/knowledge-base/installation-guides/fydeos-for-vmware/fydeos-for-vmware/) 安装 FydeOS v23.0 VMware x86_64 镜像，完成首次启动和用户设置。
 
 在 VMware 中让客机网卡接入 Windows 主机可访问的网络（NAT 或桥接均可），启动客机，并确认 Android 子系统可以打开。第一次打开任一 Android 应用后，等待完成初始化。
 
@@ -216,5 +216,4 @@ python .\scripts\sudo-guest.py .\scripts\verify-lsposed-manager-after-reboot.sh
 
 **LSPosed Manager 提示仓库加载失败**：这表示在线模块目录暂时无法读取，不代表框架或已安装模块失效。已安装模块仍按各自启用状态运行；在线浏览、下载和更新可能不可用，可以从本地 APK 安装模块。
 
-**预检拒绝继续**：不是脚本对应的初始镜像，或者不是部署前状态。
-
+**预检拒绝继续**：不是脚本对应的初始镜像，或者不是部署前状态。你可以尝试绕过此限制，但不保证正常工作
